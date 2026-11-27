@@ -19,6 +19,7 @@
 		"db:migrate": "drizzle-kit migrate",
 		"db:studio": "drizzle-kit studio",
 		"auth:schema": "auth generate --config src/lib/server/auth.ts --output src/lib/server/db/auth.schema.ts --yes",
+		"db:reset": "prisma migrate reset --skip-seed",
 		"db:seed": "pnpm dlx tsx src/lib/server/db/seed.ts"
 	},
 	"devDependencies": {

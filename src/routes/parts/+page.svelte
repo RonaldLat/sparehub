@@ -1,0 +1,114 @@
+<script lang="ts">
+	let { data } = $props();
+	let search = $state('');
+	let selectedCategory = $state('');
+	let selectedBrand = $state('');
+
+	function formatPrice(price: number) {
+		return `KES ${price.toLocaleString()}`;
+	}
+</script>
+
+<svelte:head>
+	<title>Parts Catalog — SpareHub</title>
+	<meta name="description" content="Browse our full catalog of genuine and aftermarket auto spare parts. Filter by category, brand, or search by name." />
+</svelte:head>
+
+<div class="bg-navy-900 text-white">
+	<div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
+		<h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Parts Catalog</h1>
+		<p class="mt-2 text-slate-400">Browse {data.products.length} spare parts in stock.</p>
+	</div>
+</div>
+
+<div class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+	<!-- Filters -->
+	<form method="GET" class="mb-8 flex flex-wrap items-end gap-3">
+		<div class="flex-1" style="min-width: 200px;">
+			<label for="search" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Search</label>
+			<input
+				id="search"
+				name="q"
+				type="search"
+				bind:value={search}
+				placeholder="Search parts..."
+				class="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm transition focus:border-accent focus:ring-2 focus:ring-accent/20"
+			/>
+		</div>
+		<div>
+			<label for="cat" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Category</label>
+			<select id="cat" name="category" bind:value={selectedCategory} class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm">
+				<option value="">All Categories</option>
+				{#each data.categories as cat}
+					<option value={cat.slug}>{cat.name}</option>
+				{/each}
+			</select>
+		</div>
+		<div>
+			<label for="brand" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Brand</label>
+			<select id="brand" name="brand" bind:value={selectedBrand} class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm">
+				<option value="">All Brands</option>
+				{#each data.brands as b}
+					<option value={b}>{b}</option>
+				{/each}
+			</select>
+		</div>
+		<button type="submit" class="btn-primary py-2.5 text-sm">Filter</button>
+	</form>
+
+	<!-- Product Grid -->
+	{#if data.products.length > 0}
+		<div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4">
+			{#each data.products as part}
+				<a href="/parts/{part.slug}" class="card group flex flex-col overflow-hidden">
+					<!-- Image -->
+					<div class="relative aspect-square w-full bg-slate-100">
+						{#if part.image}
+							<img src={part.image} alt={part.name} class="h-full w-full object-cover transition group-hover:scale-105" />
+						{:else}
+							<div class="flex h-full items-center justify-center text-slate-300">
+								<svg class="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1">
+									<path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+									<path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+								</svg>
+							</div>
+						{/if}
+						{#if part.isNew}
+							<span class="absolute top-2 left-2 rounded-md bg-accent px-2 py-0.5 text-[10px] font-bold uppercase text-white">New</span>
+						{/if}
+						{#if part.discount}
+							<span class="absolute top-2 right-2 rounded-md bg-red-500 px-2 py-0.5 text-[10px] font-bold text-white">-{part.discount}%</span>
+						{/if}
+					</div>
+					<!-- Details -->
+					<div class="flex flex-1 flex-col p-3 sm:p-4">
+						{#if part.brand}
+							<span class="mb-1 w-fit rounded bg-navy-900 px-2 py-0.5 text-[10px] font-bold uppercase text-white">{part.brand}</span>
+						{/if}
+						<h3 class="mb-1 text-sm font-bold leading-tight group-hover:text-accent sm:text-base">{part.name}</h3>
+						{#if part.sku}
+							<p class="mb-2 font-mono text-[10px] text-slate-400">SKU: {part.sku}</p>
+						{/if}
+						<div class="mt-auto flex items-baseline justify-between">
+							<span class="text-base font-extrabold text-accent sm:text-lg">{formatPrice(part.price)}</span>
+							{#if part.stock > 0}
+								<span class="text-[10px] font-semibold text-green-600">In Stock</span>
+							{:else}
+								<span class="text-[10px] font-semibold text-red-500">Out of Stock</span>
+							{/if}
+						</div>
+					</div>
+				</a>
+			{/each}
+		</div>
+	{:else}
+		<div class="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 py-20 text-center">
+			<svg class="mb-4 h-16 w-16 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1">
+				<path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+			</svg>
+			<h2 class="mb-2 text-xl font-semibold">No parts found</h2>
+			<p class="text-slate-500">Try adjusting your search or filters.</p>
+			<a href="/parts" class="btn-primary mt-6 text-sm">Clear Filters</a>
+		</div>
+	{/if}
+</div>
