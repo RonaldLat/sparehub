@@ -82,7 +82,7 @@
 	<div class="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:py-32">
 		<div class="max-w-3xl">
 			<!-- Automotive Brand Wordmark Lockup -->
-			<div class="mb-5 inline-flex max-w-full items-center gap-3.5 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 shadow-2xl backdrop-blur-sm sm:gap-4 sm:px-5 sm:py-3.5">
+			<div class="mb-5 inline-flex max-w-full items-center gap-3.5 sm:gap-4">
 				<span
 					aria-hidden="true"
 					class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-accent-light via-accent to-accent-dark font-display text-xl font-bold tracking-wider text-white shadow-[0_6px_18px_rgba(234,88,12,0.45),inset_0_1px_0_rgba(255,255,255,0.3)] sm:h-14 sm:w-14 sm:text-2xl"
