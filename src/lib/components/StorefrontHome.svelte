@@ -59,6 +59,13 @@
 		lubricants: '🛢️'
 	};
 
+	const heroStats = [
+		{ icon: 'lucide:cog', value: '200+', label: 'Parts in Stock' },
+		{ icon: 'lucide:shield-check', value: '12+', label: 'Trusted Brands' },
+		{ icon: 'lucide:truck', value: 'Same-Day', label: 'Nairobi Delivery' },
+		{ icon: 'lucide:clock-3', value: '24/7', label: 'Online Orders' }
+	];
+
 	const features = [
 		{ icon: '✅', title: 'Genuine Parts', desc: 'OEM and certified aftermarket parts from trusted brands like Suzuki, Toyota, NGK, and Bosch.' },
 		{ icon: '🚚', title: 'Fast Delivery', desc: 'Same-day delivery in Nairobi. Countrywide shipping within 2–3 business days.' },
@@ -81,11 +88,11 @@
 </svelte:head>
 
 <!-- ═══ HERO ═══ -->
-<section class="relative overflow-hidden bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800 text-white">
+<section class="relative flex min-h-[100dvh] flex-col overflow-hidden bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800 text-white">
 	<div class="absolute inset-0 opacity-[0.04]" style="background-image: url('data:image/svg+xml,%3Csvg width=&quot;60&quot; height=&quot;60&quot; viewBox=&quot;0 0 60 60&quot; xmlns=&quot;http://www.w3.org/2000/svg&quot;%3E%3Cg fill=&quot;none&quot; fill-rule=&quot;evenodd&quot;%3E%3Cpath d=&quot;M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z&quot; fill=&quot;%23ffffff&quot;/%3E%3C/g%3E%3C/svg%3E');"></div>
 
-	<div class="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:py-32">
-		<div class="max-w-3xl">
+	<div class="relative mx-auto flex w-full max-w-7xl flex-1 flex-col justify-between gap-10 px-4 pt-16 pb-10 sm:px-6 sm:pt-24 sm:pb-14 lg:pt-28 lg:pb-16">
+		<div class="my-auto max-w-3xl">
 			<!-- Automotive Brand Wordmark Lockup -->
 			<div class="mb-5 inline-flex max-w-full items-center gap-3.5 sm:gap-4">
 				<span
@@ -118,13 +125,13 @@
 				{#if business.phone}
 					<a
 						href={formatTelHref(business.phone)}
+						rel="external"
+						data-sveltekit-preload-data="off"
 						class="btn-ghost group text-base hover:border-accent-light"
 						aria-label="Call {business.name} at {business.phone}"
 					>
 						<span class="flex h-6 w-6 items-center justify-center rounded-full bg-accent/20 text-accent-light transition group-hover:bg-accent group-hover:text-white">
-							<svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-								<path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-							</svg>
+							<iconify-icon icon="lucide:phone" width="14" height="14" aria-hidden="true"></iconify-icon>
 						</span>
 						<span class="tabular-nums">Call {business.phone}</span>
 					</a>
@@ -133,10 +140,7 @@
 
 			{#if business.location || business.hours}
 				<div class="mt-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-xs font-medium text-slate-300 sm:text-sm">
-					<svg class="h-4 w-4 shrink-0 text-accent-light" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-						<path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-						<path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-					</svg>
+					<iconify-icon icon="lucide:map-pin" width="15" height="15" class="shrink-0 text-accent-light" aria-hidden="true"></iconify-icon>
 					<span>
 						{business.location}{#if business.location && business.hours} · {/if}{business.hours}
 					</span>
@@ -144,17 +148,21 @@
 			{/if}
 		</div>
 
-		<!-- Stats strip -->
-		<div class="mt-16 grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-8">
-			{#each [
-				{ value: '200+', label: 'Parts in Stock' },
-				{ value: '12+', label: 'Trusted Brands' },
-				{ value: 'Same-Day', label: 'Nairobi Delivery' },
-				{ value: '24/7', label: 'Online Orders' }
-			] as stat}
-				<div class="rounded-xl border border-white/10 bg-white/5 px-4 py-4 text-center backdrop-blur-sm">
-					<div class="text-2xl font-extrabold text-accent sm:text-3xl">{stat.value}</div>
-					<div class="mt-1 text-xs font-medium text-slate-400 sm:text-sm">{stat.label}</div>
+		<!-- Minimal Stat Strip anchored at hero bottom -->
+		<div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+			{#each heroStats as stat}
+				<div class="group flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3.5 backdrop-blur-sm transition hover:border-accent/40 hover:bg-white/[0.06]">
+					<span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent/15 text-accent-light transition group-hover:bg-accent/25">
+						<iconify-icon icon={stat.icon} width="18" height="18" aria-hidden="true"></iconify-icon>
+					</span>
+					<div class="min-w-0">
+						<div class="whitespace-nowrap text-lg font-extrabold tracking-tight text-white tabular-nums sm:text-xl">
+							{stat.value}
+						</div>
+						<div class="truncate text-xs font-medium text-slate-400">
+							{stat.label}
+						</div>
+					</div>
 				</div>
 			{/each}
 		</div>

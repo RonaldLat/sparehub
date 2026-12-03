@@ -12,6 +12,18 @@ declare global {
 			isSuperAdmin: boolean;
 		}
 	}
+
+	namespace svelteHTML {
+		interface IntrinsicElements {
+			'iconify-icon': {
+				icon: string;
+				width?: string | number;
+				height?: string | number;
+				class?: string;
+				'aria-hidden'?: 'true' | 'false' | boolean;
+			};
+		}
+	}
 }
 
 export {};
