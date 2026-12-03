@@ -1,29 +1,34 @@
 import { redirect } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
 import { building } from '$app/env';
-import { ADMIN_EMAILS } from '$app/env/private';
 import { auth } from '#lib/server/auth.ts';
+import {
+	countAdmins,
+	ensureUserRoleColumn,
+	getEffectiveRole,
+	hasAdminAccess,
+	isSuperAdmin
+} from '#lib/server/roles.ts';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
 
 const PROTECTED_PREFIXES = ['/cart', '/checkout', '/orders', '/admin'];
 const AUTH_PAGES = ['/login', '/signup'];
 
-export function isAdminUser(email: string | null | undefined): boolean {
-	if (!email) return false;
-	if (!ADMIN_EMAILS) return true;
-	const allowed = ADMIN_EMAILS.split(',')
-		.map((e) => e.trim().toLowerCase())
-		.filter(Boolean);
-	return allowed.length === 0 || allowed.includes(email.toLowerCase());
-}
-
 const handleBetterAuth: Handle = async ({ event, resolve }) => {
+	if (!building) {
+		await ensureUserRoleColumn();
+	}
+
 	const session = await auth.api.getSession({ headers: event.request.headers });
 
 	if (session) {
 		event.locals.session = session.session;
-		event.locals.user = session.user;
+		event.locals.user = session.user as App.Locals['user'];
 	}
+
+	const role = getEffectiveRole(event.locals.user);
+	event.locals.role = role;
+	event.locals.isSuperAdmin = isSuperAdmin(role);
 
 	const { pathname, search } = event.url;
 
@@ -37,8 +42,23 @@ const handleBetterAuth: Handle = async ({ event, resolve }) => {
 	}
 
 	if ((pathname === '/admin' || pathname.startsWith('/admin/')) && event.locals.user) {
-		if (!isAdminUser(event.locals.user.email)) {
-			throw redirect(302, '/');
+		const isSuperAdminRoute =
+			pathname.startsWith('/admin/business') || pathname.startsWith('/admin/users');
+
+		if (isSuperAdminRoute && !isSuperAdmin(role)) {
+			throw redirect(302, hasAdminAccess(role) ? '/admin' : '/');
+		}
+
+		if (!hasAdminAccess(role)) {
+			// Allow /admin only when zero admins exist yet so the first owner can claim initial admin
+			if (pathname === '/admin') {
+				const admins = await countAdmins();
+				if (admins > 0) {
+					throw redirect(302, '/');
+				}
+			} else {
+				throw redirect(302, '/');
+			}
 		}
 	}
 

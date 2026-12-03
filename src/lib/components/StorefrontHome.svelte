@@ -36,6 +36,15 @@
 		business.heroHeading.split('\n').filter((line: string) => line.trim().length > 0)
 	);
 
+	const brandInitials = $derived(
+		business.name
+			.split(/\s+/)
+			.map((w: string) => w[0])
+			.join('')
+			.slice(0, 2)
+			.toUpperCase() || 'SH'
+	);
+
 	const categoryImages: Record<string, string> = {
 		engine: '⚙️',
 		electrical: '⚡',
@@ -71,11 +80,20 @@
 	<div class="absolute inset-0 opacity-[0.04]" style="background-image: url('data:image/svg+xml,%3Csvg width=&quot;60&quot; height=&quot;60&quot; viewBox=&quot;0 0 60 60&quot; xmlns=&quot;http://www.w3.org/2000/svg&quot;%3E%3Cg fill=&quot;none&quot; fill-rule=&quot;evenodd&quot;%3E%3Cpath d=&quot;M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z&quot; fill=&quot;%23ffffff&quot;/%3E%3C/g%3E%3C/svg%3E');"></div>
 
 	<div class="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:py-32">
-		<div class="max-w-2xl">
-			<h1 class="text-4xl font-black leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-6xl">
-				{business.name}
-			</h1>
-			<p class="mt-3 text-xl font-extrabold leading-snug text-accent sm:text-2xl lg:text-3xl">
+		<div class="max-w-3xl">
+			<!-- Automotive Brand Wordmark Lockup -->
+			<div class="mb-5 inline-flex max-w-full items-center gap-3.5 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 shadow-2xl backdrop-blur-sm sm:gap-4 sm:px-5 sm:py-3.5">
+				<span
+					aria-hidden="true"
+					class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-accent-light via-accent to-accent-dark font-display text-xl font-bold tracking-wider text-white shadow-[0_6px_18px_rgba(234,88,12,0.45),inset_0_1px_0_rgba(255,255,255,0.3)] sm:h-14 sm:w-14 sm:text-2xl"
+				>
+					{brandInitials}
+				</span>
+				<h1 class="brand-wordmark text-3xl font-bold uppercase leading-[1.05] tracking-wide sm:text-5xl lg:text-6xl">
+					{business.name}
+				</h1>
+			</div>
+			<p class="mt-2 text-xl font-extrabold leading-snug text-accent sm:text-2xl lg:text-3xl">
 				{#if heroLines.length > 1}
 					{heroLines[0]}
 					<span class="text-amber">· {heroLines.slice(1).join(' ')}</span>

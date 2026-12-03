@@ -3,6 +3,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { auth, hasGoogleAuth } from '#lib/server/auth.ts';
 import { db } from '#lib/server/db/index.ts';
 import { user } from '#lib/server/db/schema.ts';
+import { isEnvAdminEmail } from '#lib/server/roles.ts';
 import { eq } from 'drizzle-orm';
 import { APIError } from 'better-auth/api';
 
@@ -50,8 +51,12 @@ export const actions: Actions = {
 				body: { email, password, name }
 			});
 
-			if (phone && res?.user?.id) {
-				await db.update(user).set({ phone }).where(eq(user.id, res.user.id));
+			if (res?.user?.id) {
+				const role = isEnvAdminEmail(email) ? 'admin' : 'customer';
+				await db
+					.update(user)
+					.set({ ...(phone ? { phone } : {}), role })
+					.where(eq(user.id, res.user.id));
 			}
 		} catch (error) {
 			if (error instanceof APIError) {

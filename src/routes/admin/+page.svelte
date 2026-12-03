@@ -14,12 +14,26 @@
 <div class="bg-navy-900 text-white">
 	<div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-10 sm:px-6">
 		<div>
-			<h1 class="text-3xl font-bold tracking-tight">Admin Dashboard</h1>
+			<div class="flex items-center gap-2.5">
+				<h1 class="text-3xl font-bold tracking-tight">Admin Dashboard</h1>
+				{#if !data.needsInitialAdmin}
+					<span class="rounded-full bg-amber/20 px-2.5 py-0.5 text-xs font-bold uppercase text-amber">
+						{data.userRole}
+					</span>
+				{/if}
+			</div>
 			<p class="mt-1 text-slate-400">Manage orders, spare parts inventory, and store settings.</p>
 		</div>
-		<a href="/admin/business" class="btn-ghost text-sm">
-			Business Profiles →
-		</a>
+		{#if data.isSuperAdmin}
+			<div class="flex flex-wrap items-center gap-3">
+				<a href="/admin/users" class="btn-ghost py-2 text-sm">
+					Users & Roles
+				</a>
+				<a href="/admin/business" class="btn-ghost py-2 text-sm">
+					Business Profiles →
+				</a>
+			</div>
+		{/if}
 	</div>
 </div>
 
@@ -34,6 +48,25 @@
 			{form.success}
 		</div>
 	{/if}
+
+	{#if data.needsInitialAdmin}
+		<div class="card mx-auto max-w-lg p-6 text-center sm:p-8">
+			<span class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-accent/15 text-2xl">🛡️</span>
+			<h2 class="text-xl font-extrabold text-slate-900">Initial Admin Setup</h2>
+			<p class="mt-2 text-sm leading-relaxed text-slate-600">
+				No administrator account has been assigned yet. Claim initial admin access for
+				<strong>{data.user?.email}</strong> to manage orders, inventory, business profiles, and user roles.
+			</p>
+			<form method="POST" action="?/claimInitialAdmin" use:enhance class="mt-6">
+				<button type="submit" class="btn-primary w-full justify-center py-3 text-sm">
+					Claim Initial Admin Access
+				</button>
+			</form>
+			<p class="mt-4 text-xs text-slate-400">
+				This one-time setup locks automatically as soon as an admin exists.
+			</p>
+		</div>
+	{:else}
 
 	<!-- Stats -->
 	<div class="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-5">
@@ -304,5 +337,6 @@
 				</tbody>
 			</table>
 		</div>
+	{/if}
 	{/if}
 </div>

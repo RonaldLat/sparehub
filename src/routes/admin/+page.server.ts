@@ -10,6 +10,7 @@ import {
 	vehicleType,
 	productVehicleType
 } from '#lib/server/db/schema.ts';
+import { countAdmins, hasAdminAccess } from '#lib/server/roles.ts';
 import { desc, eq, count, sql } from 'drizzle-orm';
 
 function slugify(text: string): string {
@@ -25,6 +26,21 @@ const VALID_CONDITIONS = ['new', 'refurbished', 'used'] as const;
 export const load: PageServerLoad = async ({ locals }) => {
 	if (!locals.user) {
 		throw redirect(302, '/login?redirectTo=/admin');
+	}
+
+	if (!hasAdminAccess(locals.role)) {
+		const admins = await countAdmins();
+		if (admins === 0) {
+			return {
+				needsInitialAdmin: true as const,
+				stats: { totalParts: 0, lowStock: 0, totalOrders: 0, pendingOrders: 0, revenue: 0 },
+				categories: [],
+				vehicleTypes: [],
+				products: [],
+				orders: []
+			};
+		}
+		throw redirect(302, '/');
 	}
 
 	const [categories, vehicleTypes, products, orders] = await Promise.all([
@@ -83,6 +99,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	};
 
 	return {
+		needsInitialAdmin: false as const,
 		stats,
 		categories,
 		vehicleTypes,
@@ -92,8 +109,24 @@ export const load: PageServerLoad = async ({ locals }) => {
 };
 
 export const actions: Actions = {
+	claimInitialAdmin: async ({ locals }) => {
+		if (!locals.user) throw redirect(302, '/login');
+		const admins = await countAdmins();
+		if (admins > 0) {
+			return fail(403, { error: 'An administrator already exists for this store.' });
+		}
+		await db
+			.update(user)
+			.set({ role: 'admin', updatedAt: new Date() })
+			.where(eq(user.id, locals.user.id));
+		return { success: 'You are now the store administrator.' };
+	},
+
 	createProduct: async ({ locals, request }) => {
 		if (!locals.user) throw redirect(302, '/login');
+		if (!hasAdminAccess(locals.role)) {
+			return fail(403, { error: 'Staff or admin access required.' });
+		}
 		const fd = await request.formData();
 
 		const name = String(fd.get('name') ?? '').trim();
@@ -173,6 +206,9 @@ export const actions: Actions = {
 
 	updateProduct: async ({ locals, request }) => {
 		if (!locals.user) throw redirect(302, '/login');
+		if (!hasAdminAccess(locals.role)) {
+			return fail(403, { error: 'Staff or admin access required.' });
+		}
 		const fd = await request.formData();
 
 		const id = Number.parseInt(String(fd.get('id') ?? ''), 10);
@@ -205,6 +241,9 @@ export const actions: Actions = {
 
 	deleteProduct: async ({ locals, request }) => {
 		if (!locals.user) throw redirect(302, '/login');
+		if (!hasAdminAccess(locals.role)) {
+			return fail(403, { error: 'Staff or admin access required.' });
+		}
 		const fd = await request.formData();
 		const id = Number.parseInt(String(fd.get('id') ?? ''), 10);
 		if (!Number.isInteger(id)) {
@@ -228,6 +267,9 @@ export const actions: Actions = {
 
 	updateOrderStatus: async ({ locals, request }) => {
 		if (!locals.user) throw redirect(302, '/login');
+		if (!hasAdminAccess(locals.role)) {
+			return fail(403, { error: 'Staff or admin access required.' });
+		}
 		const fd = await request.formData();
 		const orderId = Number.parseInt(String(fd.get('orderId') ?? ''), 10);
 		const status = String(fd.get('status') ?? '');

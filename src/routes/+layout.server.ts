@@ -1,6 +1,6 @@
 import type { LayoutServerLoad } from './$types';
 import { getActiveBusinessProfile, getBusinessBySlug } from '#lib/server/businessProfile.ts';
-import { isAdminUser } from '../hooks.server.ts';
+import { hasAdminAccess } from '#lib/server/roles.ts';
 import { db } from '#lib/server/db/index.ts';
 import { cart, cartItem } from '#lib/server/db/schema.ts';
 import { eq, sql } from 'drizzle-orm';
@@ -41,7 +41,9 @@ export const load: LayoutServerLoad = async ({ locals, route, params }) => {
 	return {
 		user: locals.user ?? null,
 		session: locals.session ?? null,
-		isAdmin: isAdminUser(locals.user?.email),
+		userRole: locals.role ?? 'customer',
+		isAdmin: hasAdminAccess(locals.role ?? 'customer'),
+		isSuperAdmin: locals.isSuperAdmin ?? false,
 		business,
 		cartCount
 	};

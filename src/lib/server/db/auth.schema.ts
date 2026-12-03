@@ -10,7 +10,8 @@ export const user = pgTable('user', {
 	image: text('image'),
 	createdAt: timestamp('created_at').defaultNow(),
 	updatedAt: timestamp('updated_at').defaultNow(),
-	phone: text('phone')
+	phone: text('phone'),
+	role: text('role').notNull().default('customer')
 });
 
 export const session = pgTable('session', {

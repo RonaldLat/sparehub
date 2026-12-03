@@ -17,6 +17,16 @@ export const auth = betterAuth({
 	secret: BETTER_AUTH_SECRET,
 	database: drizzleAdapter(db, { provider: 'pg' }),
 	emailAndPassword: { enabled: true },
+	user: {
+		additionalFields: {
+			role: {
+				type: 'string',
+				required: false,
+				defaultValue: 'customer',
+				input: false
+			}
+		}
+	},
 	socialProviders:
 		GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET
 			? {

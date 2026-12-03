@@ -4,6 +4,7 @@ import { db } from '#lib/server/db/index.ts';
 import { businessProfile } from '#lib/server/db/schema.ts';
 import { and, count, desc, eq, ne } from 'drizzle-orm';
 import { invalidateBusinessCache } from '#lib/server/businessProfile.ts';
+import { isSuperAdmin } from '#lib/server/roles.ts';
 import {
 	deriveBusinessEmail,
 	deriveChatbotName,
@@ -16,6 +17,9 @@ const PAGE_SIZE = 6;
 export const load: PageServerLoad = async ({ locals, url }) => {
 	if (!locals.user) {
 		throw redirect(302, '/login?redirectTo=/admin/business');
+	}
+	if (!isSuperAdmin(locals.role)) {
+		throw redirect(302, '/admin');
 	}
 
 	const pageParam = Number.parseInt(url.searchParams.get('page') ?? '1', 10);
@@ -46,6 +50,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 export const actions: Actions = {
 	createProfile: async ({ locals, request }) => {
 		if (!locals.user) throw redirect(302, '/login');
+		if (!isSuperAdmin(locals.role)) {
+			return fail(403, { error: 'Admin access required.' });
+		}
 		const fd = await request.formData();
 
 		const name = String(fd.get('name') ?? '').trim();
@@ -103,6 +110,9 @@ export const actions: Actions = {
 
 	updateProfile: async ({ locals, request }) => {
 		if (!locals.user) throw redirect(302, '/login');
+		if (!isSuperAdmin(locals.role)) {
+			return fail(403, { error: 'Admin access required.' });
+		}
 		const fd = await request.formData();
 		const id = Number.parseInt(String(fd.get('id') ?? ''), 10);
 		const name = String(fd.get('name') ?? '').trim();
@@ -155,6 +165,9 @@ export const actions: Actions = {
 
 	setActive: async ({ locals, request }) => {
 		if (!locals.user) throw redirect(302, '/login');
+		if (!isSuperAdmin(locals.role)) {
+			return fail(403, { error: 'Admin access required.' });
+		}
 		const fd = await request.formData();
 		const id = Number.parseInt(String(fd.get('id') ?? ''), 10);
 		if (!Number.isInteger(id)) {
@@ -173,6 +186,9 @@ export const actions: Actions = {
 
 	deleteProfile: async ({ locals, request }) => {
 		if (!locals.user) throw redirect(302, '/login');
+		if (!isSuperAdmin(locals.role)) {
+			return fail(403, { error: 'Admin access required.' });
+		}
 		const fd = await request.formData();
 		const id = Number.parseInt(String(fd.get('id') ?? ''), 10);
 		if (!Number.isInteger(id)) {
