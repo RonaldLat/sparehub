@@ -70,25 +70,20 @@
 <section class="relative overflow-hidden bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800 text-white">
 	<div class="absolute inset-0 opacity-[0.04]" style="background-image: url('data:image/svg+xml,%3Csvg width=&quot;60&quot; height=&quot;60&quot; viewBox=&quot;0 0 60 60&quot; xmlns=&quot;http://www.w3.org/2000/svg&quot;%3E%3Cg fill=&quot;none&quot; fill-rule=&quot;evenodd&quot;%3E%3Cpath d=&quot;M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z&quot; fill=&quot;%23ffffff&quot;/%3E%3C/g%3E%3C/svg%3E');"></div>
 
-	<div class="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28 lg:py-36">
+	<div class="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:py-32">
 		<div class="max-w-2xl">
-			<div class="mb-4 inline-flex items-center gap-2 rounded-full bg-accent/15 px-4 py-1.5 text-xs font-semibold text-accent-light sm:text-sm">
-				<span class="h-2 w-2 shrink-0 rounded-full bg-accent animate-pulse"></span>
-				<span>{business.location} · {business.hours}</span>
-			</div>
-			<p class="mb-2 text-sm font-extrabold uppercase tracking-wider text-amber sm:text-base">
+			<h1 class="text-4xl font-black leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-6xl">
 				{business.name}
-			</p>
-			<h1 class="text-4xl font-black leading-tight tracking-tight sm:text-5xl lg:text-6xl">
+			</h1>
+			<p class="mt-3 text-xl font-extrabold leading-snug text-accent sm:text-2xl lg:text-3xl">
 				{#if heroLines.length > 1}
 					{heroLines[0]}
-					<br />
-					<span class="text-accent">{heroLines.slice(1).join(' ')}</span>
+					<span class="text-amber">· {heroLines.slice(1).join(' ')}</span>
 				{:else}
 					{business.heroHeading}
 				{/if}
-			</h1>
-			<p class="mt-6 max-w-lg text-lg leading-relaxed text-slate-300 sm:text-xl">
+			</p>
+			<p class="mt-5 max-w-lg text-base leading-relaxed text-slate-300 sm:text-lg">
 				{business.heroSubtext}
 			</p>
 			<div class="mt-8 flex flex-wrap items-center gap-4">
@@ -111,6 +106,18 @@
 					</a>
 				{/if}
 			</div>
+
+			{#if business.location || business.hours}
+				<div class="mt-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-xs font-medium text-slate-300 sm:text-sm">
+					<svg class="h-4 w-4 shrink-0 text-accent-light" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+						<path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+						<path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+					</svg>
+					<span>
+						{business.location}{#if business.location && business.hours} · {/if}{business.hours}
+					</span>
+				</div>
+			{/if}
 		</div>
 
 		<!-- Stats strip -->
