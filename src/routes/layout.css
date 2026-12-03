@@ -158,8 +158,11 @@ body {
 	::view-transition-old(root),
 	::view-transition-new(root),
 	.nav-progress-bar,
-	.brand-wordmark {
+	.brand-wordmark,
+	.hero-brand-badge {
 		animation: none !important;
+		transition: none !important;
+		transform: none !important;
 	}
 }
 

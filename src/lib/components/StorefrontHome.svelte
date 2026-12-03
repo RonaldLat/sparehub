@@ -32,6 +32,9 @@
 		featured: FeaturedPart[];
 	} = $props();
 
+	let scrollY = $state(0);
+	const heroScrollProgress = $derived(Math.min(1, Math.max(0, scrollY / 130)));
+
 	const heroLines = $derived(
 		business.heroHeading.split('\n').filter((line: string) => line.trim().length > 0)
 	);
@@ -70,6 +73,8 @@
 	];
 </script>
 
+<svelte:window bind:scrollY />
+
 <svelte:head>
 	<title>{business.name} — {business.tagline}</title>
 	<meta name="description" content={business.description} />
@@ -85,7 +90,8 @@
 			<div class="mb-5 inline-flex max-w-full items-center gap-3.5 sm:gap-4">
 				<span
 					aria-hidden="true"
-					class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-accent-light via-accent to-accent-dark font-display text-xl font-bold tracking-wider text-white shadow-[0_6px_18px_rgba(234,88,12,0.45),inset_0_1px_0_rgba(255,255,255,0.3)] sm:h-14 sm:w-14 sm:text-2xl"
+					style="transform: translate3d(0, {-heroScrollProgress * 26}px, 0) scale({1 - heroScrollProgress * 0.14}); opacity: {1 - heroScrollProgress * 0.85};"
+					class="hero-brand-badge flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-accent-light via-accent to-accent-dark font-display text-xl font-bold tracking-wider text-white shadow-[0_6px_18px_rgba(234,88,12,0.45),inset_0_1px_0_rgba(255,255,255,0.3)] will-change-transform sm:h-14 sm:w-14 sm:text-2xl"
 				>
 					{brandInitials}
 				</span>

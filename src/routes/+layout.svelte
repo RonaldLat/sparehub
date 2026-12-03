@@ -7,6 +7,10 @@
 
 	let { children, data } = $props();
 	let mobileOpen = $state(false);
+	let scrollY = $state(0);
+
+	const isHeroPage = $derived(page.route.id === '/' || page.route.id === '/[slug]');
+	const showNav = $derived(!isHeroPage || scrollY > 100 || mobileOpen);
 
 	$effect(() => {
 		cartStore.setCount(data.cartCount ?? 0);
@@ -47,6 +51,8 @@
 	}
 </script>
 
+<svelte:window bind:scrollY />
+
 <svelte:head>
 	<title>{data.business.name} — Quality Auto Parts</title>
 </svelte:head>
@@ -64,7 +70,10 @@
 <!-- Header -->
 <header
 	style="view-transition-name: site-header;"
-	class="sticky top-0 z-50 bg-navy-900 text-white shadow-lg"
+	inert={isHeroPage && !showNav}
+	class="{isHeroPage ? 'fixed top-0 right-0 left-0' : 'sticky top-0'} z-50 bg-navy-900/95 text-white shadow-lg backdrop-blur-md transition-all duration-300 ease-out {showNav
+		? 'translate-y-0 opacity-100'
+		: 'pointer-events-none -translate-y-full opacity-0'}"
 >
 	<div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
 		<!-- Logo (badge-only on mobile for long names, full name on sm+) -->
@@ -73,10 +82,24 @@
 			aria-label={data.business.name}
 			class="flex min-w-0 items-center gap-2.5 text-lg font-extrabold tracking-tight transition hover:opacity-95 sm:text-xl"
 		>
-			<span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent text-sm font-black text-white">
+			<span
+				class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent text-sm font-black text-white transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] {isHeroPage
+					? showNav
+						? 'translate-y-0 scale-100 opacity-100 delay-75'
+						: 'translate-y-6 scale-90 opacity-0'
+					: 'translate-y-0 scale-100 opacity-100'}"
+			>
 				{initials}
 			</span>
-			<span class="hidden max-w-[14rem] truncate sm:inline lg:max-w-xs">{data.business.name}</span>
+			<span
+				class="hidden max-w-[14rem] truncate transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:inline lg:max-w-xs {isHeroPage
+					? showNav
+						? 'translate-y-0 opacity-100 delay-100'
+						: 'translate-y-4 opacity-0'
+					: 'translate-y-0 opacity-100'}"
+			>
+				{data.business.name}
+			</span>
 		</a>
 
 		<!-- Desktop Nav -->
@@ -144,7 +167,7 @@
 			{/if}
 
 			<!-- Mobile burger -->
-			<button onclick={() => (mobileOpen = !mobileOpen)} class="rounded-lg p-2 text-slate-300 transition hover:bg-white/10 md:hidden" aria-label="Toggle menu">
+			<button onclick={() => (mobileOpen = !mobileOpen)} class="rounded-lg p-2 text-slate-300 transition hover:b-white/10 md:hidden" aria-label="Toggle menu">
 				{#if mobileOpen}
 					<svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
 				{:else}
