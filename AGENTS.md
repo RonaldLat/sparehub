@@ -2,6 +2,8 @@
 
 Auto spare parts e-commerce site: SvelteKit 3 (Svelte 5 runes), Drizzle ORM, better-auth, Tailwind v4, adapter-netlify. Package manager: **pnpm**.
 
+> **Resuming work:** Read [RESUME.md](./RESUME.md) at the project root for the exact current implementation status, known blockers (`pnpm check` `#lib` errors, `/parts` filter overwrite bug), and remaining tasks.
+
 ## Install
 
 `pnpm install` — `prepare` runs `svelte-kit sync`.
@@ -47,11 +49,11 @@ better-auth (`better-auth/minimal`), drizzle adapter. Config: `src/lib/server/au
 - **Color scheme:** Deep navy primary (#0f172a), industrial orange accent (#ea580c), amber highlights (#f59e0b).
 - **AI chatbot:** `/api/chat` (Gemini, needs `GEMINI_API_KEY`). Bot name: "Mech".
 
-## Routes
+## Routes (Implemented vs. Planned — see RESUME.md)
 
-Pages: `/`, `/parts`, `/parts/[slug]`, `/categories`, `/categories/[slug]`, `/cart`, `/checkout`, `/orders`, `/admin`, `/login`, `/signup`, `/request-quote`.
-Admin: `/admin/business`.
-API: `/api/products`, `/api/cart`, `/api/cart/add`, `/api/cart/remove/[id]`, `/api/orders`, `/api/chat`.
+Implemented: `/`, `/parts`, `/parts/[slug]`, `/categories`, `/demo/better-auth`, `/demo/better-auth/login`.
+Planned / Remaining: `/categories/[slug]`, `/cart`, `/checkout`, `/orders`, `/admin`, `/admin/business`, `/login`, `/signup`, `/logout`, `/request-quote`.
+Planned API: `/api/products`, `/api/cart`, `/api/cart/add`, `/api/cart/remove/[id]`, `/api/orders`, `/api/chat`.
 
 ## Deploy (Netlify)
 

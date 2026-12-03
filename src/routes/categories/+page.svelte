@@ -22,7 +22,7 @@
 <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6">
 	<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
 		{#each data.categories as cat}
-			<a href="/parts?category={cat.slug}" class="card group flex flex-col items-center px-6 py-10 text-center">
+			<a href="/categories/{cat.slug}" class="card group flex flex-col items-center px-6 py-10 text-center">
 				<span class="mb-4 text-5xl transition-transform group-hover:scale-110">{icons[cat.slug] ?? '📦'}</span>
 				<h2 class="mb-1 text-lg font-bold group-hover:text-accent">{cat.name}</h2>
 				{#if cat.description}

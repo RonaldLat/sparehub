@@ -1,6 +1,6 @@
 import type { PageServerLoad } from './$types';
-import { db } from '$lib/server/db';
-import { category, product } from '$lib/server/db/schema';
+import { db } from '#lib/server/db/index.ts';
+import { category, product } from '#lib/server/db/schema.ts';
 import { count } from 'drizzle-orm';
 
 export const load: PageServerLoad = async () => {

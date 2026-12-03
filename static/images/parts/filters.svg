@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <rect width="400" height="300" fill="#0f172a"/>
+  <circle cx="200" cy="145" r="95" fill="#1e293b" stroke="#334155" stroke-width="4"/>
+  <rect x="160" y="92" width="80" height="108" rx="12" fill="#e2e8f0" stroke="#94a3b8" stroke-width="4"/>
+  <rect x="160" y="92" width="80" height="20" rx="6" fill="#ea580c"/>
+  <line x1="176" y1="125" x2="176" y2="188" stroke="#64748b" stroke-width="4"/>
+  <line x1="192" y1="125" x2="192" y2="188" stroke="#64748b" stroke-width="4"/>
+  <line x1="208" y1="125" x2="208" y2="188" stroke="#64748b" stroke-width="4"/>
+  <line x1="224" y1="125" x2="224" y2="188" stroke="#64748b" stroke-width="4"/>
+  <text x="200" y="268" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="14" font-weight="700" letter-spacing="2">FILTERS</text>
+</svg>

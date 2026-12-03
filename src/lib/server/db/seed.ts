@@ -12,6 +12,7 @@ import {
 	productVehicleType,
 	businessProfile
 } from './schema';
+import { getSeedPartImage } from '../../utils/partImages';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 if (!DATABASE_URL) throw new Error('DATABASE_URL is not set — add it to .env');
@@ -321,18 +322,19 @@ async function main() {
 	// ── Seed categories ──────────────────────────────────────────────────────
 	const categoryMap: Record<string, number> = {};
 	for (const c of categories) {
+		const imagePath = `/images/parts/${c.slug}.svg`;
 		const existing = await db.select().from(category).where(eq(category.slug, c.slug));
 		if (existing.length > 0) {
 			categoryMap[c.slug] = existing[0].id;
 			await db
 				.update(category)
-				.set({ name: c.name, description: c.description, updatedAt: new Date() })
+				.set({ name: c.name, description: c.description, image: imagePath, updatedAt: new Date() })
 				.where(eq(category.id, existing[0].id));
 			console.log(`  ✔ category updated: ${c.name}`);
 		} else {
 			const [created] = await db
 				.insert(category)
-				.values({ name: c.name, slug: c.slug, description: c.description })
+				.values({ name: c.name, slug: c.slug, description: c.description, image: imagePath })
 				.returning();
 			categoryMap[c.slug] = created.id;
 			console.log(`  + category: ${c.name}`);
@@ -366,6 +368,7 @@ async function main() {
 		}
 
 		const existing = await db.select().from(product).where(eq(product.slug, s));
+		const imagePath = getSeedPartImage(s, p.categorySlug);
 		let productId: number;
 		if (existing.length > 0) {
 			productId = existing[0].id;
@@ -376,6 +379,7 @@ async function main() {
 					description: p.description,
 					price: p.price,
 					stock: p.stock,
+					image: imagePath,
 					sku: p.sku,
 					brand: p.brand,
 					compatibleModels: p.compatibleModels ?? null,
@@ -398,6 +402,7 @@ async function main() {
 					description: p.description,
 					price: p.price,
 					stock: p.stock,
+					image: imagePath,
 					sku: p.sku,
 					brand: p.brand,
 					compatibleModels: p.compatibleModels ?? null,
