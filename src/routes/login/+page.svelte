@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { authClient } from '#lib/client/auth-client.ts';
+	import PasswordInput from '#lib/components/PasswordInput.svelte';
 
 	let { data, form } = $props();
 	let loading = $state(false);
@@ -94,17 +95,22 @@
 			</div>
 
 			<div>
-				<label for="password" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">
-					Password
-				</label>
-				<input
+				<div class="mb-1 flex items-center justify-between gap-2">
+					<label for="password" class="block text-xs font-semibold uppercase tracking-wide text-slate-600">
+						Password
+					</label>
+					<a
+						href="/forgot-password"
+						class="text-xs font-semibold text-accent hover:underline"
+					>
+						Forgot password?
+					</a>
+				</div>
+				<PasswordInput
 					id="password"
 					name="password"
-					type="password"
 					required
 					autocomplete="current-password"
-					placeholder="••••••••"
-					class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-accent focus:ring-2 focus:ring-accent/20"
 				/>
 			</div>
 

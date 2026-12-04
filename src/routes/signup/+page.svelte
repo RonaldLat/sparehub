@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { authClient } from '#lib/client/auth-client.ts';
+	import PasswordInput from '#lib/components/PasswordInput.svelte';
 
 	let { data, form } = $props();
 	let loading = $state(false);
@@ -128,15 +129,12 @@
 				<label for="password" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">
 					Password (min 8 characters)
 				</label>
-				<input
+				<PasswordInput
 					id="password"
 					name="password"
-					type="password"
 					required
-					minlength="8"
+					minlength={8}
 					autocomplete="new-password"
-					placeholder="••••••••"
-					class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-accent focus:ring-2 focus:ring-accent/20"
 				/>
 			</div>
 

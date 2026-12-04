@@ -1,7 +1,12 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { Badge } from '#lib/components/ui/badge/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import * as Tabs from '#lib/components/ui/tabs/index.ts';
+	import * as Select from '#lib/components/ui/select/index.ts';
 	import * as Pagination from '#lib/components/ui/pagination/index.ts';
 	import {
 		deriveBusinessEmail,
@@ -13,6 +18,68 @@
 	let { data, form } = $props();
 
 	type Profile = (typeof data.profiles)[number];
+
+	let viewMode = $state<'card' | 'list' | 'table'>('card');
+	let searchInput = $state('');
+	$effect(() => {
+		searchInput = data.filters.q;
+	});
+
+	onMount(() => {
+		try {
+			const savedView = localStorage.getItem('business_view_mode');
+			if (savedView === 'card' || savedView === 'list' || savedView === 'table') {
+				viewMode = savedView;
+			}
+		} catch {
+			// Ignore
+		}
+	});
+
+	const SORT_OPTIONS = [
+		{ value: 'active_first', label: 'Active & Newest' },
+		{ value: 'newest', label: 'Recently Added' },
+		{ value: 'reviews_desc', label: 'Most Reviews First' },
+		{ value: 'reviews_asc', label: 'Fewest Reviews First' },
+		{ value: 'rating_desc', label: 'Highest Rating' },
+		{ value: 'name_asc', label: 'Business Name (A–Z)' }
+	] as const;
+
+	const activeSortLabel = $derived(
+		SORT_OPTIONS.find((o) => o.value === data.filters.sort)?.label ?? 'Sort by'
+	);
+
+	function buildFilterUrl(overrides: {
+		q?: string;
+		status?: string;
+		site?: string;
+		outreach?: string;
+		sort?: string;
+		page?: number;
+	}): string {
+		const params = new URLSearchParams();
+		const q = overrides.q !== undefined ? overrides.q : searchInput;
+		const status = overrides.status !== undefined ? overrides.status : data.filters.status;
+		const site = overrides.site !== undefined ? overrides.site : data.filters.site;
+		const outreach = overrides.outreach !== undefined ? overrides.outreach : data.filters.outreach;
+		const sort = overrides.sort !== undefined ? overrides.sort : data.filters.sort;
+		const page = overrides.page !== undefined ? overrides.page : 1;
+
+		if (q.trim()) params.set('q', q.trim());
+		if (status && status !== 'all') params.set('status', status);
+		if (site && site !== 'all') params.set('site', site);
+		if (outreach && outreach !== 'all') params.set('outreach', outreach);
+		if (sort && sort !== 'active_first') params.set('sort', sort);
+		if (page > 1) params.set('page', String(page));
+
+		const qs = params.toString();
+		return qs ? `/admin/business?${qs}` : '/admin/business';
+	}
+
+	function applySearch(e?: Event) {
+		e?.preventDefault();
+		goto(buildFilterUrl({ q: searchInput, page: 1 }));
+	}
 
 	let modalMode = $state<'create' | 'edit' | null>(null);
 	let editingId = $state<number | null>(null);
@@ -168,73 +235,6 @@
 			<a href="/admin" class="btn-ghost py-2.5 text-sm">← Back to Admin</a>
 		</div>
 	</div>
-
-	{#if data.pagination.total > 0}
-		{@const startItem = (data.pagination.page - 1) * data.pagination.perPage + 1}
-		{@const endItem = Math.min(data.pagination.page * data.pagination.perPage, data.pagination.total)}
-		<div class="mt-8 flex flex-col items-center justify-between gap-4 border-t border-slate-200 pt-6 sm:flex-row">
-			<p class="text-xs text-slate-500">
-				Showing <span class="font-semibold text-slate-700">{startItem}–{endItem}</span> of
-				<span class="font-semibold text-slate-700">{data.pagination.total}</span> business profile{data.pagination.total === 1 ? '' : 's'}
-			</p>
-
-			<Pagination.Root
-				count={data.pagination.total}
-				perPage={data.pagination.perPage}
-				page={data.pagination.page}
-				onPageChange={(nextPage) =>
-					goto(nextPage > 1 ? `/admin/business?page=${nextPage}` : '/admin/business')
-				}
-				class="w-auto sm:mx-0"
-			>
-				{#snippet children({ pages, currentPage, totalPages, setPage })}
-					<Pagination.Content>
-						<Pagination.Item>
-							<Pagination.PrevButton
-								disabled={currentPage <= 1}
-								href={currentPage > 2 ? `/admin/business?page=${currentPage - 1}` : '/admin/business'}
-								onclick={(e) => {
-									e.preventDefault();
-									setPage(currentPage - 1);
-								}}
-							/>
-						</Pagination.Item>
-
-						{#each pages as p (p.key)}
-							{#if p.type === 'ellipsis'}
-								<Pagination.Item>
-									<Pagination.Ellipsis />
-								</Pagination.Item>
-							{:else}
-								<Pagination.Item>
-									<Pagination.Link
-										page={p.value}
-										isActive={currentPage === p.value}
-										href={p.value > 1 ? `/admin/business?page=${p.value}` : '/admin/business'}
-										onclick={(e) => {
-											e.preventDefault();
-											setPage(p.value);
-										}}
-									/>
-								</Pagination.Item>
-							{/if}
-						{/each}
-
-						<Pagination.Item>
-							<Pagination.NextButton
-								disabled={currentPage >= totalPages}
-								href={`/admin/business?page=${currentPage + 1}`}
-								onclick={(e) => {
-									e.preventDefault();
-									setPage(currentPage + 1);
-								}}
-							/>
-						</Pagination.Item>
-					</Pagination.Content>
-				{/snippet}
-			</Pagination.Root>
-		</div>
-	{/if}
 </div>
 
 <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
@@ -249,106 +249,428 @@
 		</div>
 	{/if}
 
-	<!-- Profiles Grid -->
-	<div class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-		{#each data.profiles as profile (profile.id)}
-			{@const botLabel = profile.chatbotName || deriveChatbotName(profile.name)}
-			<div class="card flex flex-col justify-between p-5 {profile.isActive ? 'border-accent ring-2 ring-accent/20' : ''}">
-				<div>
-					<!-- Card Header -->
-					<div class="flex items-start justify-between gap-3">
-						<div class="min-w-0">
-							<div class="flex items-center gap-2">
-								<span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-navy-900 text-xs font-black text-accent">
-									{profile.name.slice(0, 2).toUpperCase()}
-								</span>
-								<h2 class="truncate text-lg font-extrabold text-slate-900">{profile.name}</h2>
+	<!-- Search, Sort, Filters & View Switcher -->
+	<div class="mb-6 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+		<div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+			<form onsubmit={applySearch} class="flex w-full gap-2 lg:max-w-sm">
+				<div class="relative flex-1">
+					<iconify-icon
+						icon="lucide:search"
+						width="15"
+						height="15"
+						class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-400"
+						aria-hidden="true"
+					></iconify-icon>
+					<input
+						type="search"
+						bind:value={searchInput}
+						placeholder="Search name, slug, location, phone..."
+						aria-label="Search business profiles"
+						class="h-9 w-full rounded-lg border border-slate-300 bg-white pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-accent focus:outline-none"
+					/>
+				</div>
+				<Button type="submit" variant="default" size="sm" class="h-9 px-3.5">
+					Search
+				</Button>
+				{#if data.filters.q}
+					<a
+						href={buildFilterUrl({ q: '', page: 1 })}
+						class="inline-flex h-9 items-center rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+					>
+						Clear
+					</a>
+				{/if}
+			</form>
+
+			<div class="flex flex-wrap items-center justify-between gap-2.5 sm:justify-end">
+				<div class="w-full sm:w-52">
+					<Select.Root
+						type="single"
+						value={data.filters.sort}
+						onValueChange={(nextSort) => {
+							if (nextSort) goto(buildFilterUrl({ sort: nextSort, page: 1 }));
+						}}
+					>
+						<Select.Trigger class="w-full">
+							{activeSortLabel}
+						</Select.Trigger>
+						<Select.Content>
+							{#each SORT_OPTIONS as opt}
+								<Select.Item value={opt.value} label={opt.label}>
+									{opt.label}
+								</Select.Item>
+							{/each}
+						</Select.Content>
+					</Select.Root>
+				</div>
+
+				<Tabs.Root
+					bind:value={viewMode}
+					onValueChange={(v) => {
+						if (v === 'card' || v === 'list' || v === 'table') {
+							viewMode = v;
+							try {
+								localStorage.setItem('business_view_mode', v);
+							} catch {
+								// Ignore
+							}
+						}
+					}}
+				>
+					<Tabs.List>
+						<Tabs.Trigger value="card">
+							<iconify-icon icon="lucide:layout-grid" width="14" height="14" aria-hidden="true"></iconify-icon>
+							<span>Cards</span>
+						</Tabs.Trigger>
+						<Tabs.Trigger value="list">
+							<iconify-icon icon="lucide:list" width="14" height="14" aria-hidden="true"></iconify-icon>
+							<span>List</span>
+						</Tabs.Trigger>
+						<Tabs.Trigger value="table">
+							<iconify-icon icon="lucide:table-2" width="14" height="14" aria-hidden="true"></iconify-icon>
+							<span>Table</span>
+						</Tabs.Trigger>
+					</Tabs.List>
+				</Tabs.Root>
+			</div>
+		</div>
+
+		<div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+			<div class="flex flex-wrap items-center gap-1.5">
+				<span class="mr-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+					Storefront:
+				</span>
+				{#each [
+					{ key: 'all', label: 'All' },
+					{ key: 'active', label: 'Active' },
+					{ key: 'standby', label: 'Standby' }
+				] as st}
+					<a
+						href={buildFilterUrl({ status: st.key, page: 1 })}
+						class="rounded-full px-3 py-1 text-xs font-semibold transition {data.filters.status === st.key
+							? 'bg-navy-900 text-white'
+							: 'bg-slate-100 text-slate-600 hover:bg-slate-200'}"
+					>
+						{st.label}
+					</a>
+				{/each}
+			</div>
+
+			<div class="flex flex-wrap items-center gap-1.5">
+				<span class="mr-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+					Website:
+				</span>
+				{#each [
+					{ key: 'all', label: 'All' },
+					{ key: 'no_website', label: 'No Website' },
+					{ key: 'has_website', label: 'Has Website' }
+				] as wt}
+					<a
+						href={buildFilterUrl({ site: wt.key, page: 1 })}
+						class="rounded-full px-3 py-1 text-xs font-semibold transition {data.filters.site === wt.key
+							? 'bg-accent text-white'
+							: 'bg-slate-100 text-slate-600 hover:bg-slate-200'}"
+					>
+						{wt.label}
+					</a>
+				{/each}
+
+				<span class="mx-1 text-slate-300">|</span>
+
+				<span class="mr-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+					Outreach:
+				</span>
+				{#each [
+					{ key: 'all', label: 'All' },
+					{ key: 'unsent', label: 'Not Sent' },
+					{ key: 'sent', label: 'Sent' }
+				] as ot}
+					<a
+						href={buildFilterUrl({ outreach: ot.key, page: 1 })}
+						class="rounded-full px-3 py-1 text-xs font-semibold transition {data.filters.outreach === ot.key
+							? 'bg-emerald-600 text-white'
+							: 'bg-slate-100 text-slate-600 hover:bg-slate-200'}"
+					>
+						{ot.label}
+					</a>
+				{/each}
+			</div>
+		</div>
+	</div>
+
+	{#if data.profiles.length === 0}
+		<div class="rounded-2xl border border-slate-200 bg-white px-6 py-14 text-center">
+			<h2 class="text-lg font-bold text-slate-900">No matching business profiles</h2>
+			<p class="mt-1 text-sm text-slate-500">Try clearing filters or create a new profile.</p>
+			<div class="mt-5 flex justify-center gap-2.5">
+				<Button variant="accent" onclick={openCreateModal}>+ New Business Profile</Button>
+				<a
+					href="/admin/business"
+					class="inline-flex h-9 items-center rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+				>
+					Reset Filters
+				</a>
+			</div>
+		</div>
+
+	<!-- CARD VIEW -->
+	{:else if viewMode === 'card'}
+		<div class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+			{#each data.profiles as profile (profile.id)}
+				{@const botLabel = profile.chatbotName || deriveChatbotName(profile.name)}
+				<div class="card flex flex-col justify-between p-5 {profile.isActive ? 'border-accent ring-2 ring-accent/20' : ''}">
+					<div>
+						<!-- Card Header -->
+						<div class="flex items-start justify-between gap-3">
+							<div class="min-w-0">
+								<div class="flex items-center gap-2">
+									<span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-navy-900 font-display text-xs font-bold text-accent">
+										{profile.name.slice(0, 2).toUpperCase()}
+									</span>
+									<h2 class="truncate text-lg font-extrabold text-slate-900">
+										<button
+											type="button"
+											onclick={() => openEditModal(profile)}
+											class="truncate text-left transition hover:text-accent hover:underline decoration-accent/40 cursor-pointer"
+										>
+											{profile.name}
+										</button>
+									</h2>
+								</div>
+								<a
+									href="/{profile.slug}"
+									target="_blank"
+									rel="noopener noreferrer"
+									class="mt-1.5 inline-flex items-center gap-1 font-mono text-xs font-medium text-accent hover:underline"
+								>
+									<span>/{profile.slug}</span>
+									<iconify-icon icon="lucide:external-link" width="12" height="12" aria-hidden="true"></iconify-icon>
+								</a>
 							</div>
+
+							<div class="flex flex-col items-end gap-1">
+								{#if profile.isActive}
+									<Badge variant="success">Active</Badge>
+								{:else}
+									<Badge variant="secondary">Standby</Badge>
+								{/if}
+								{#if profile.outreachSent}
+									<Badge variant="outline" class="text-[10px]">Outreach Sent</Badge>
+								{/if}
+							</div>
+						</div>
+
+						{#if profile.tagline}
+							<p class="mt-3 line-clamp-1 text-xs font-medium text-slate-600">{profile.tagline}</p>
+						{/if}
+
+						<!-- Compact Summary Info -->
+						<dl class="mt-4 space-y-1.5 border-t border-slate-100 pt-3 text-xs text-slate-600">
+							<div class="flex items-start justify-between gap-2">
+								<dt class="shrink-0 text-slate-400">Location</dt>
+								<dd class="truncate text-right font-medium text-slate-700">{profile.location || '—'}</dd>
+							</div>
+							<div class="flex items-center justify-between gap-2">
+								<dt class="shrink-0 text-slate-400">Phone</dt>
+								<dd class="truncate font-mono font-medium text-slate-700">{profile.phone || '—'}</dd>
+							</div>
+							<div class="flex items-center justify-between gap-2">
+								<dt class="shrink-0 text-slate-400">Reviews</dt>
+								<dd class="font-medium text-slate-700 tabular-nums">
+									{#if profile.rating}★ {profile.rating.toFixed(1)} · {/if}{profile.reviewsCount ?? 0}
+								</dd>
+							</div>
+							<div class="flex items-center justify-between gap-2">
+								<dt class="shrink-0 text-slate-400">AI Assistant</dt>
+								<dd class="inline-flex items-center gap-1 font-semibold text-navy-900">
+									<iconify-icon icon="lucide:wrench" width="12" height="12" class="text-accent" aria-hidden="true"></iconify-icon>
+									<span>{botLabel}</span>
+								</dd>
+							</div>
+						</dl>
+					</div>
+
+					<!-- Card Actions -->
+					<div class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
+						<Button variant="outline" size="xs" onclick={() => openEditModal(profile)}>
+							Edit Profile
+						</Button>
+
+						<div class="flex items-center gap-2">
+							{#if !profile.isActive}
+								<form method="POST" action="?/setActive" use:enhance>
+									<input type="hidden" name="id" value={profile.id} />
+									<Button type="submit" variant="accent" size="xs">Set Active</Button>
+								</form>
+								<form method="POST" action="?/deleteProfile" use:enhance>
+									<input type="hidden" name="id" value={profile.id} />
+									<Button type="submit" variant="outline" size="xs" class="border-red-200 text-red-600 hover:bg-red-50">
+										Delete
+									</Button>
+								</form>
+							{/if}
+						</div>
+					</div>
+				</div>
+			{/each}
+		</div>
+
+	<!-- LIST VIEW -->
+	{:else if viewMode === 'list'}
+		<div class="space-y-2.5">
+			{#each data.profiles as profile (profile.id)}
+				<div class="flex flex-col gap-3 rounded-xl border bg-white p-4 shadow-2xs transition sm:flex-row sm:items-center sm:justify-between {profile.isActive ? 'border-accent ring-1 ring-accent/20' : 'border-slate-200/90'}">
+					<div class="min-w-0 flex-1">
+						<div class="flex flex-wrap items-center gap-2">
+							<button
+								type="button"
+								onclick={() => openEditModal(profile)}
+								class="truncate text-left text-sm font-bold text-slate-900 transition hover:text-accent hover:underline sm:text-base cursor-pointer"
+							>
+								{profile.name}
+							</button>
+							{#if profile.isActive}
+								<Badge variant="success">Active</Badge>
+							{:else}
+								<Badge variant="secondary">Standby</Badge>
+							{/if}
+							{#if !profile.website?.trim()}
+								<Badge variant="accent">No Website</Badge>
+							{/if}
+							{#if profile.outreachSent}
+								<Badge variant="success">Sent</Badge>
+							{/if}
+							<span class="text-xs font-semibold text-slate-500 tabular-nums">
+								{#if profile.rating}★ {profile.rating.toFixed(1)} · {/if}{profile.reviewsCount ?? 0} rev
+							</span>
+						</div>
+
+						<div class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+							<span>{profile.location || '—'}</span>
+							<span class="font-mono text-slate-700">{profile.phone || '—'}</span>
 							<a
 								href="/{profile.slug}"
 								target="_blank"
 								rel="noopener noreferrer"
-								class="mt-1.5 inline-flex items-center gap-1 font-mono text-xs font-medium text-accent hover:underline"
+								class="font-medium text-accent hover:underline"
 							>
-								<span>/{profile.slug}</span>
-								<svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-									<path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-								</svg>
+								/{profile.slug} ↗
 							</a>
 						</div>
-
-						{#if profile.isActive}
-							<span class="shrink-0 rounded-full bg-green-100 px-2.5 py-0.5 text-[11px] font-bold uppercase text-green-800">
-								Active
-							</span>
-						{:else}
-							<span class="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold uppercase text-slate-500">
-								Standby
-							</span>
-						{/if}
 					</div>
 
-					{#if profile.tagline}
-						<p class="mt-3 line-clamp-1 text-xs font-medium text-slate-600">{profile.tagline}</p>
-					{/if}
-
-					<!-- Compact Summary Info -->
-					<dl class="mt-4 space-y-1.5 border-t border-slate-100 pt-3 text-xs text-slate-600">
-						<div class="flex items-start justify-between gap-2">
-							<dt class="shrink-0 text-slate-400">Location</dt>
-							<dd class="truncate text-right font-medium text-slate-700">{profile.location || '—'}</dd>
-						</div>
-						<div class="flex items-center justify-between gap-2">
-							<dt class="shrink-0 text-slate-400">Phone</dt>
-							<dd class="truncate font-medium text-slate-700">{profile.phone || '—'}</dd>
-						</div>
-						<div class="flex items-center justify-between gap-2">
-							<dt class="shrink-0 text-slate-400">Email</dt>
-							<dd class="truncate font-medium text-slate-700">{profile.email || deriveBusinessEmail(profile.name)}</dd>
-						</div>
-						<div class="flex items-center justify-between gap-2">
-							<dt class="shrink-0 text-slate-400">AI Assistant</dt>
-							<dd class="font-semibold text-navy-900">🔧 {botLabel}</dd>
-						</div>
-					</dl>
-				</div>
-
-				<!-- Card Actions -->
-				<div class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
-					<button
-						type="button"
-						onclick={() => openEditModal(profile)}
-						class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-navy-900 hover:text-navy-900"
-					>
-						Edit Profile
-					</button>
-
-					<div class="flex items-center gap-2">
+					<div class="flex flex-wrap items-center gap-2">
+						<Button variant="outline" size="sm" onclick={() => openEditModal(profile)}>
+							Edit Profile
+						</Button>
 						{#if !profile.isActive}
 							<form method="POST" action="?/setActive" use:enhance>
 								<input type="hidden" name="id" value={profile.id} />
-								<button type="submit" class="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-accent-dark">
-									Set Active
-								</button>
+								<Button type="submit" variant="accent" size="sm">Set Active</Button>
 							</form>
 							<form method="POST" action="?/deleteProfile" use:enhance>
 								<input type="hidden" name="id" value={profile.id} />
-								<button type="submit" class="rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50">
+								<Button type="submit" variant="outline" size="sm" class="border-red-200 text-red-600 hover:bg-red-50">
 									Delete
-								</button>
+								</Button>
 							</form>
 						{/if}
 					</div>
 				</div>
-			</div>
-		{/each}
-	</div>
+			{/each}
+		</div>
 
-	{#if data.pagination.total > 0}
+	<!-- TABLE VIEW -->
+	{:else}
+		<div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
+			<div class="overflow-x-auto">
+				<table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+					<thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+						<tr>
+							<th class="px-4 py-3">Business</th>
+							<th class="px-4 py-3">Contact</th>
+							<th class="px-4 py-3">Reviews</th>
+							<th class="px-4 py-3">Status</th>
+							<th class="px-4 py-3 text-right">Actions</th>
+						</tr>
+					</thead>
+					<tbody class="divide-y divide-slate-100">
+						{#each data.profiles as profile (profile.id)}
+							<tr class="transition hover:bg-slate-50/70">
+								<td class="px-4 py-3 align-middle">
+									<button
+										type="button"
+										onclick={() => openEditModal(profile)}
+										class="text-left font-bold text-slate-900 transition hover:text-accent hover:underline cursor-pointer"
+									>
+										{profile.name}
+									</button>
+									<div class="mt-0.5 flex items-center gap-2 text-xs text-slate-500">
+										<span>{profile.location || '—'}</span>
+										<span>·</span>
+										<a
+											href="/{profile.slug}"
+											target="_blank"
+											rel="noopener noreferrer"
+											class="font-mono text-accent hover:underline"
+										>
+											/{profile.slug}
+										</a>
+									</div>
+								</td>
+								<td class="px-4 py-3 align-middle font-mono text-xs text-slate-700 whitespace-nowrap">
+									{profile.phone || '—'}
+								</td>
+								<td class="px-4 py-3 align-middle text-xs font-semibold text-slate-700 tabular-nums whitespace-nowrap">
+									{#if profile.rating}
+										<span class="text-amber">★</span> {profile.rating.toFixed(1)} ·
+									{/if}
+									{profile.reviewsCount ?? 0}
+								</td>
+								<td class="px-4 py-3 align-middle whitespace-nowrap">
+									<div class="flex flex-wrap items-center gap-1.5">
+										{#if profile.isActive}
+											<Badge variant="success">Active</Badge>
+										{:else}
+											<Badge variant="secondary">Standby</Badge>
+										{/if}
+										{#if !profile.website?.trim()}
+											<Badge variant="accent">No Site</Badge>
+										{/if}
+									</div>
+								</td>
+								<td class="px-4 py-3 align-middle text-right whitespace-nowrap">
+									<div class="inline-flex items-center gap-1.5">
+										<Button variant="outline" size="xs" onclick={() => openEditModal(profile)}>
+											Edit
+										</Button>
+										{#if !profile.isActive}
+											<form method="POST" action="?/setActive" use:enhance class="inline">
+												<input type="hidden" name="id" value={profile.id} />
+												<Button type="submit" variant="accent" size="xs">Set Active</Button>
+											</form>
+											<form method="POST" action="?/deleteProfile" use:enhance class="inline">
+												<input type="hidden" name="id" value={profile.id} />
+												<Button type="submit" variant="outline" size="xs" class="border-red-200 text-red-600 hover:bg-red-50">
+													Delete
+												</Button>
+											</form>
+										{/if}
+									</div>
+								</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+		</div>
+	{/if}
+
+	{#if data.pagination.total > data.pagination.perPage}
 		{@const startItem = (data.pagination.page - 1) * data.pagination.perPage + 1}
 		{@const endItem = Math.min(data.pagination.page * data.pagination.perPage, data.pagination.total)}
 		<div class="mt-8 flex flex-col items-center justify-between gap-4 border-t border-slate-200 pt-6 sm:flex-row">
-			<p class="text-xs text-slate-500">
+			<p class="text-xs text-slate-500 tabular-nums">
 				Showing <span class="font-semibold text-slate-700">{startItem}–{endItem}</span> of
 				<span class="font-semibold text-slate-700">{data.pagination.total}</span> business profile{data.pagination.total === 1 ? '' : 's'}
 			</p>
@@ -357,9 +679,7 @@
 				count={data.pagination.total}
 				perPage={data.pagination.perPage}
 				page={data.pagination.page}
-				onPageChange={(nextPage) =>
-					goto(nextPage > 1 ? `/admin/business?page=${nextPage}` : '/admin/business')
-				}
+				onPageChange={(nextPage) => goto(buildFilterUrl({ page: nextPage }))}
 				class="w-auto sm:mx-0"
 			>
 				{#snippet children({ pages, currentPage, totalPages, setPage })}
@@ -367,7 +687,7 @@
 						<Pagination.Item>
 							<Pagination.PrevButton
 								disabled={currentPage <= 1}
-								href={currentPage > 2 ? `/admin/business?page=${currentPage - 1}` : '/admin/business'}
+								href={buildFilterUrl({ page: Math.max(1, currentPage - 1) })}
 								onclick={(e) => {
 									e.preventDefault();
 									setPage(currentPage - 1);
@@ -385,7 +705,7 @@
 									<Pagination.Link
 										page={p.value}
 										isActive={currentPage === p.value}
-										href={p.value > 1 ? `/admin/business?page=${p.value}` : '/admin/business'}
+										href={buildFilterUrl({ page: p.value })}
 										onclick={(e) => {
 											e.preventDefault();
 											setPage(p.value);
@@ -398,7 +718,7 @@
 						<Pagination.Item>
 							<Pagination.NextButton
 								disabled={currentPage >= totalPages}
-								href={`/admin/business?page=${currentPage + 1}`}
+								href={buildFilterUrl({ page: currentPage + 1 })}
 								onclick={(e) => {
 									e.preventDefault();
 									setPage(currentPage + 1);

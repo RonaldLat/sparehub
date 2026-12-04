@@ -2,7 +2,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { db } from '#lib/server/db/index.ts';
 import { businessProfile } from '#lib/server/db/schema.ts';
-import { and, count, desc, eq, ne } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import { invalidateBusinessCache } from '#lib/server/businessProfile.ts';
 import { isSuperAdmin } from '#lib/server/roles.ts';
 import { ensureOutreachColumns } from '#lib/server/outreachColumns.ts';
@@ -13,7 +13,24 @@ import {
 	slugify
 } from '#lib/utils/business.ts';
 
-const PAGE_SIZE = 6;
+const PAGE_SIZE = 18;
+
+export type BusinessSortKey =
+	| 'active_first'
+	| 'newest'
+	| 'reviews_desc'
+	| 'reviews_asc'
+	| 'rating_desc'
+	| 'name_asc';
+
+const VALID_SORTS = new Set<BusinessSortKey>([
+	'active_first',
+	'newest',
+	'reviews_desc',
+	'reviews_asc',
+	'rating_desc',
+	'name_asc'
+]);
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	if (!locals.user) {
@@ -25,22 +42,113 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 
 	await ensureOutreachColumns();
 
+	const q = (url.searchParams.get('q') ?? '').trim();
+	const statusFilter = url.searchParams.get('status') ?? 'all';
+	const siteFilter = url.searchParams.get('site') ?? 'all';
+	const outreachFilter = url.searchParams.get('outreach') ?? 'all';
+	const sortParam = url.searchParams.get('sort') ?? 'active_first';
+	const sort: BusinessSortKey = VALID_SORTS.has(sortParam as BusinessSortKey)
+		? (sortParam as BusinessSortKey)
+		: 'active_first';
 	const pageParam = Number.parseInt(url.searchParams.get('page') ?? '1', 10);
 	const requestedPage = Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1;
 
-	const [{ total }] = await db.select({ total: count() }).from(businessProfile);
+	const conditions: SQL[] = [];
+
+	if (statusFilter === 'active') {
+		conditions.push(eq(businessProfile.isActive, true));
+	} else if (statusFilter === 'standby') {
+		conditions.push(eq(businessProfile.isActive, false));
+	}
+
+	if (siteFilter === 'no_website') {
+		conditions.push(
+			or(isNull(businessProfile.website), eq(sql`btrim(${businessProfile.website})`, ''))!
+		);
+	} else if (siteFilter === 'has_website') {
+		conditions.push(
+			and(
+				sql`${businessProfile.website} IS NOT NULL`,
+				sql`btrim(${businessProfile.website}) <> ''`
+			)!
+		);
+	}
+
+	if (outreachFilter === 'sent') {
+		conditions.push(eq(businessProfile.outreachSent, true));
+	} else if (outreachFilter === 'unsent') {
+		conditions.push(eq(businessProfile.outreachSent, false));
+	}
+
+	if (q) {
+		const pattern = `%${q}%`;
+		conditions.push(
+			or(
+				ilike(businessProfile.name, pattern),
+				ilike(businessProfile.slug, pattern),
+				ilike(businessProfile.location, pattern),
+				ilike(businessProfile.phone, pattern),
+				ilike(businessProfile.email, pattern)
+			)!
+		);
+	}
+
+	const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+	const [{ total }] = await db
+		.select({ total: count() })
+		.from(businessProfile)
+		.where(whereClause);
 	const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 	const safePage = Math.min(requestedPage, totalPages);
+
+	const reviewsExpr = sql`COALESCE(${businessProfile.reviewsCount}, 0)`;
+	const ratingExpr = sql`COALESCE(${businessProfile.rating}, 0)`;
+
+	let orderByCols;
+	switch (sort) {
+		case 'newest':
+			orderByCols = [desc(businessProfile.createdAt), desc(businessProfile.id)];
+			break;
+		case 'reviews_desc':
+			orderByCols = [desc(reviewsExpr), asc(businessProfile.name)];
+			break;
+		case 'reviews_asc':
+			orderByCols = [asc(reviewsExpr), asc(businessProfile.name)];
+			break;
+		case 'rating_desc':
+			orderByCols = [desc(ratingExpr), desc(reviewsExpr), asc(businessProfile.name)];
+			break;
+		case 'name_asc':
+			orderByCols = [asc(businessProfile.name)];
+			break;
+		case 'active_first':
+		default:
+			orderByCols = [
+				desc(businessProfile.isActive),
+				desc(businessProfile.createdAt),
+				desc(businessProfile.id)
+			];
+			break;
+	}
 
 	const profiles = await db
 		.select()
 		.from(businessProfile)
-		.orderBy(desc(businessProfile.createdAt), desc(businessProfile.id))
+		.where(whereClause)
+		.orderBy(...orderByCols)
 		.limit(PAGE_SIZE)
 		.offset((safePage - 1) * PAGE_SIZE);
 
 	return {
 		profiles,
+		filters: {
+			q,
+			status: statusFilter,
+			site: siteFilter,
+			outreach: outreachFilter,
+			sort
+		},
 		pagination: {
 			page: safePage,
 			perPage: PAGE_SIZE,
