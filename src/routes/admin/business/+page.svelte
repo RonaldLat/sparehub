@@ -164,6 +164,7 @@
 			<button type="button" onclick={openCreateModal} class="btn-primary py-2.5 text-sm">
 				+ New Business Profile
 			</button>
+			<a href="/admin/outreach" class="btn-ghost py-2.5 text-sm">Cold Outreach →</a>
 			<a href="/admin" class="btn-ghost py-2.5 text-sm">← Back to Admin</a>
 		</div>
 	</div>

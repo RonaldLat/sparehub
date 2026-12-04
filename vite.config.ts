@@ -19,5 +19,8 @@ export default defineConfig({
 			adapter: adapter()
 		})
 	],
+	ssr: {
+		noExternal: ['bits-ui', 'runed', 'svelte-toolbelt']
+	},
 	devtools: { apply: 'serve', clientAuth: true }
 });

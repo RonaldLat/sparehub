@@ -21,7 +21,8 @@
 		"auth:schema": "auth generate --config src/lib/server/auth.ts --output src/lib/server/db/auth.schema.ts --yes",
 		"db:reset": "prisma migrate reset --skip-seed",
 		"db:seed": "pnpm dlx tsx src/lib/server/db/seed.ts",
-		"db:make-admin": "node src/lib/server/db/make-admin.ts ronnlats@gmail.com"
+		"db:make-admin": "node src/lib/server/db/make-admin.ts ronnlats@gmail.com",
+		"outreach:import": "node src/lib/server/db/import-prospects.ts"
 	},
 	"devDependencies": {
 		"@neondatabase/serverless": "^1.2.1",
@@ -50,5 +51,9 @@
 		"typescript": "^6.0.3",
 		"vite": "^8.3.8",
 		"ws": "^8.23.0"
+	},
+	"dependencies": {
+		"bits-ui": "^2.22.0",
+		"xlsx": "^0.18.5"
 	}
 }

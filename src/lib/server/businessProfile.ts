@@ -1,6 +1,7 @@
 import { db } from '#lib/server/db/index.ts';
 import { businessProfile } from '#lib/server/db/schema.ts';
 import { eq, asc } from 'drizzle-orm';
+import { ensureOutreachColumns } from '#lib/server/outreachColumns.ts';
 import {
 	deriveBusinessEmail,
 	deriveChatbotName,
@@ -92,6 +93,7 @@ export async function getActiveBusinessProfile(): Promise<ActiveBusiness> {
 	}
 
 	try {
+		await ensureOutreachColumns();
 		const [active] = await db
 			.select()
 			.from(businessProfile)
@@ -123,6 +125,7 @@ export async function getActiveBusinessProfile(): Promise<ActiveBusiness> {
 }
 
 export async function getBusinessBySlug(slug: string): Promise<ActiveBusiness | null> {
+	await ensureOutreachColumns();
 	const [row] = await db
 		.select()
 		.from(businessProfile)

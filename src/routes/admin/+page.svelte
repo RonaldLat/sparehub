@@ -26,6 +26,9 @@
 		</div>
 		{#if data.isSuperAdmin}
 			<div class="flex flex-wrap items-center gap-3">
+				<a href="/admin/outreach" class="btn-primary py-2 text-sm">
+					WhatsApp Outreach →
+				</a>
 				<a href="/admin/users" class="btn-ghost py-2 text-sm">
 					Users & Roles
 				</a>

@@ -43,7 +43,9 @@ const handleBetterAuth: Handle = async ({ event, resolve }) => {
 
 	if ((pathname === '/admin' || pathname.startsWith('/admin/')) && event.locals.user) {
 		const isSuperAdminRoute =
-			pathname.startsWith('/admin/business') || pathname.startsWith('/admin/users');
+			pathname.startsWith('/admin/business') ||
+			pathname.startsWith('/admin/users') ||
+			pathname.startsWith('/admin/outreach');
 
 		if (isSuperAdminRoute && !isSuperAdmin(role)) {
 			throw redirect(302, hasAdminAccess(role) ? '/admin' : '/');

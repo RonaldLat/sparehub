@@ -5,6 +5,7 @@ import { businessProfile } from '#lib/server/db/schema.ts';
 import { and, count, desc, eq, ne } from 'drizzle-orm';
 import { invalidateBusinessCache } from '#lib/server/businessProfile.ts';
 import { isSuperAdmin } from '#lib/server/roles.ts';
+import { ensureOutreachColumns } from '#lib/server/outreachColumns.ts';
 import {
 	deriveBusinessEmail,
 	deriveChatbotName,
@@ -21,6 +22,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	if (!isSuperAdmin(locals.role)) {
 		throw redirect(302, '/admin');
 	}
+
+	await ensureOutreachColumns();
 
 	const pageParam = Number.parseInt(url.searchParams.get('page') ?? '1', 10);
 	const requestedPage = Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1;
