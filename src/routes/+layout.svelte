@@ -80,10 +80,10 @@
 		<a
 			href="/"
 			aria-label={data.business.name}
-			class="flex min-w-0 items-center gap-2.5 text-lg font-extrabold tracking-tight transition hover:opacity-95 sm:text-xl"
+			class="flex min-w-0 items-center gap-2.5 text-lg font-bold tracking-tight transition hover:opacity-95 sm:text-xl"
 		>
 			<span
-				class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent text-sm font-black text-white transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] {isHeroPage
+				class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent font-display text-sm font-bold tracking-wider text-white transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] {isHeroPage
 					? showNav
 						? 'translate-y-0 scale-100 opacity-100 delay-75'
 						: 'translate-y-6 scale-90 opacity-0'
@@ -92,7 +92,7 @@
 				{initials}
 			</span>
 			<span
-				class="hidden max-w-[14rem] truncate transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:inline lg:max-w-xs {isHeroPage
+				class="font-heading hidden max-w-[14rem] truncate transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:inline lg:max-w-xs {isHeroPage
 					? showNav
 						? 'translate-y-0 opacity-100 delay-100'
 						: 'translate-y-4 opacity-0'
@@ -259,8 +259,8 @@
 		<div class="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
 			<!-- Brand -->
 			<div>
-				<a href="/" class="mb-4 flex items-center gap-2 text-lg font-extrabold text-white">
-					<span class="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-xs font-black text-white">
+				<a href="/" class="font-heading mb-4 flex items-center gap-2 text-lg font-bold text-white">
+					<span class="flex h-8 w-8 items-center justify-center rounded-lg bg-accent font-display text-xs font-bold tracking-wider text-white">
 						{initials}
 					</span>
 					{data.business.name}
