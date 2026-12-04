@@ -1,9 +1,12 @@
 import { svelteDevtools } from '@sveltejs/vite-devtools-svelte';
 import tailwindcss from '@tailwindcss/vite';
 import { enhancedImages } from '@sveltejs/enhanced-img';
-import adapter from '@sveltejs/adapter-netlify';
+import adapterNetlify from '@sveltejs/adapter-netlify';
+import adapterVercel from '@sveltejs/adapter-vercel';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
+
+const adapter = process.env.VERCEL ? adapterVercel() : adapterNetlify();
 
 export default defineConfig({
 	plugins: [
@@ -16,7 +19,7 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-			adapter: adapter()
+			adapter
 		})
 	],
 	ssr: {

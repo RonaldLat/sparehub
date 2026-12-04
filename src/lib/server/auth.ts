@@ -25,12 +25,21 @@ export function consumeDevResetLink(email: string): string | null {
 	return entry.expiresAt > Date.now() ? entry.url : null;
 }
 
+const platformOrigins = [
+	ORIGIN,
+	'https://sparehub-ke.netlify.app',
+	process.env.URL,
+	process.env.DEPLOY_PRIME_URL,
+	process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '',
+	process.env.VERCEL_PROJECT_PRODUCTION_URL
+		? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+		: ''
+].filter((v): v is string => Boolean(v && v.trim()));
+
 export const auth = betterAuth({
 	baseURL: ORIGIN,
 	secret: BETTER_AUTH_SECRET,
-	trustedOrigins: Array.from(
-		new Set([ORIGIN, 'https://sparehub-ke.netlify.app'].filter(Boolean))
-	),
+	trustedOrigins: Array.from(new Set(platformOrigins)),
 	database: drizzleAdapter(db, { provider: 'pg' }),
 	emailAndPassword: {
 		enabled: true,
